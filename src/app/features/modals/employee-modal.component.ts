@@ -176,10 +176,13 @@ function bankAccountValidator(control: AbstractControl) {
                     formControlName="role"
                     class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent bg-white"
                   >
-                    <option value="operator">Operator (Line Staff)</option>
-                    <option value="supervisor">Supervisor (Shift Lead)</option>
-                    <option value="hr_manager">HR Manager (Admin Access)</option>
+                    <option value="operator">Plant Operator (Line Staff)</option>
+                    <option value="safety_officer">Safety &amp; EHS Officer</option>
+                    <option value="supervisor">Shift Supervisor (Floor Lead)</option>
+                    <option value="payroll_officer">Payroll Officer (Finance)</option>
+                    <option value="hr_manager">HR Manager (HR Access)</option>
                     <option value="admin">System Admin</option>
+                    <option value="super_admin">Super Admin (Plant Director)</option>
                   </select>
                 </div>
               </div>

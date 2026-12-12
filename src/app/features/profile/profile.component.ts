@@ -1,16 +1,17 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, effect, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { IconComponent } from '../../shared/components/icon.component';
+import { HasFeatureDirective } from '../../shared/directives/has-feature.directive';
 import { SupabaseService } from '../../core/services/supabase.service';
-import { UserProfile, AttendanceLog, LeaveRequest } from '../../core/models/workforce.model';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, IconComponent],
+  imports: [CommonModule, FormsModule, RouterModule, IconComponent, HasFeatureDirective],
   template: `
     <div class="space-y-6">
       
@@ -70,21 +71,28 @@ import { UserProfile, AttendanceLog, LeaveRequest } from '../../core/models/work
           </p>
         </div>
 
-        <!-- Individual Worker Selector -->
-        <div class="flex items-center gap-2 self-start sm:self-auto bg-white p-1.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <span class="text-[11px] font-bold text-slate-500 px-2 uppercase tracking-wider">Select Individual:</span>
-          <select
-            [(ngModel)]="selectedUserId"
-            (ngModelChange)="onSelectIndividual()"
-            class="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-600"
-          >
-            @for (emp of workforce(); track emp.id) {
-              <option [value]="emp.id">
-                {{ emp.first_name }} {{ emp.last_name }} ({{ emp.employee_id }}) — {{ emp.department }}
-              </option>
-            }
-          </select>
-        </div>
+        <!-- Individual Worker Selector (Only shown if role has action.employee_edit_any) -->
+        @if (featureToggle.hasFeature('action.employee_edit_any')) {
+          <div class="flex items-center gap-2 self-start sm:self-auto bg-white p-1.5 rounded-xl border border-slate-200/90 shadow-xs">
+            <span class="text-[11px] font-bold text-slate-500 px-2 uppercase tracking-wider">Select Individual:</span>
+            <select
+              [ngModel]="selectedUserId()"
+              (ngModelChange)="onSelectIndividual($event)"
+              class="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
+              @for (emp of workforce(); track emp.id) {
+                <option [value]="emp.id">
+                  {{ emp.first_name }} {{ emp.last_name }} ({{ emp.employee_id }}) — {{ emp.department }}
+                </option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold flex items-center gap-1.5">
+            <app-icon name="shield" [size]="14"></app-icon>
+            <span>Self-Service Mode (Own Dossier Only)</span>
+          </div>
+        }
       </div>
 
       <!-- ============================================== -->
@@ -125,6 +133,7 @@ import { UserProfile, AttendanceLog, LeaveRequest } from '../../core/models/work
         <!-- Quick Individual Actions -->
         <div class="flex items-center gap-3">
           <a
+            *appHasFeature="'module.biometric'"
             routerLink="/biometric"
             class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-semibold border border-white/20 transition-all flex items-center gap-1.5"
           >
@@ -132,14 +141,16 @@ import { UserProfile, AttendanceLog, LeaveRequest } from '../../core/models/work
             <span>Biometric Gate Punch</span>
           </a>
 
-          <button
-            type="button"
-            (click)="isEditingContact = !isEditingContact"
-            class="px-4 py-2 bg-[#0A7380] hover:bg-[#085e68] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <app-icon name="settings" [size]="14"></app-icon>
-            <span>{{ isEditingContact ? 'Cancel Editing' : 'Edit Contact Info' }}</span>
-          </button>
+          @if (canEditDisplayedProfile()) {
+            <button
+              type="button"
+              (click)="isEditingContact = !isEditingContact"
+              class="px-4 py-2 bg-[#0A7380] hover:bg-[#085e68] text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <app-icon name="settings" [size]="14"></app-icon>
+              <span>{{ isEditingContact ? 'Cancel Editing' : 'Edit Contact Info' }}</span>
+            </button>
+          }
         </div>
       </div>
 
@@ -276,24 +287,36 @@ import { UserProfile, AttendanceLog, LeaveRequest } from '../../core/models/work
             </span>
           </div>
 
-          <div class="space-y-3 text-xs">
-            <div class="flex justify-between py-1 border-b border-slate-50">
-              <span class="text-slate-400">Account Holder Name:</span>
-              <span class="font-bold text-slate-800">{{ individual()?.bank_details?.account_name || individual()?.first_name + ' ' + individual()?.last_name }}</span>
+          @if (canViewBankDetails()) {
+            <div class="space-y-3 text-xs">
+              <div class="flex justify-between py-1 border-b border-slate-50">
+                <span class="text-slate-400">Account Holder Name:</span>
+                <span class="font-bold text-slate-800">{{ individual()?.bank_details?.account_name || individual()?.first_name + ' ' + individual()?.last_name }}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-50">
+                <span class="text-slate-400">Corporate Bank:</span>
+                <span class="font-semibold text-slate-800">{{ individual()?.bank_details?.bank_name || 'Bank of America Industrial' }}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-50">
+                <span class="text-slate-400">Account Number:</span>
+                <span class="font-mono font-bold text-slate-900">{{ individual()?.bank_details?.account_number || '441098231049' }}</span>
+              </div>
+              <div class="flex justify-between py-1">
+                <span class="text-slate-400">IFSC / Routing Code:</span>
+                <span class="font-mono font-bold text-teal-800">{{ individual()?.bank_details?.ifsc_code || 'BOFAUS3NXXX' }}</span>
+              </div>
             </div>
-            <div class="flex justify-between py-1 border-b border-slate-50">
-              <span class="text-slate-400">Corporate Bank:</span>
-              <span class="font-semibold text-slate-800">{{ individual()?.bank_details?.bank_name || 'Bank of America Industrial' }}</span>
+          } @else {
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-3">
+              <app-icon name="shield" [size]="18" customClass="text-amber-600 shrink-0"></app-icon>
+              <div>
+                <div class="font-bold text-slate-800">Masked by Finance Feature Toggle</div>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  Viewing another employee's bank account ledger requires the <span class="font-mono">action.view_all_bank_details</span> permission toggle.
+                </p>
+              </div>
             </div>
-            <div class="flex justify-between py-1 border-b border-slate-50">
-              <span class="text-slate-400">Account Number:</span>
-              <span class="font-mono font-bold text-slate-900">{{ individual()?.bank_details?.account_number || '441098231049' }}</span>
-            </div>
-            <div class="flex justify-between py-1">
-              <span class="text-slate-400">IFSC / Routing Code:</span>
-              <span class="font-mono font-bold text-teal-800">{{ individual()?.bank_details?.ifsc_code || 'BOFAUS3NXXX' }}</span>
-            </div>
-          </div>
+          }
         </div>
 
         <!-- CARD 4: Biometric & Gate Clearance -->
@@ -440,6 +463,7 @@ import { UserProfile, AttendanceLog, LeaveRequest } from '../../core/models/work
 })
 export class ProfileComponent implements OnInit, OnDestroy {
   private supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
@@ -448,7 +472,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
   leaveRequests = this.supabaseService.leaveRequests;
 
   // Selected individual defaults to current user or first worker
-  selectedUserId = this.supabaseService.currentUser()?.id || '00000000-0000-0000-0000-000000000002';
+  selectedUserId = signal<string>(
+    this.supabaseService.currentUser()?.id || '00000000-0000-0000-0000-000000000002'
+  );
 
   isEditingContact = false;
   editPhone = '';
@@ -458,25 +484,53 @@ export class ProfileComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
 
   individual = computed(() => {
-    return this.workforce().find(w => w.id === this.selectedUserId) || this.supabaseService.currentUser();
+    const id = this.selectedUserId();
+    return this.workforce().find(w => w.id === id) || this.supabaseService.currentUser();
   });
 
   individualPunches = computed(() => {
-    const id = this.selectedUserId;
+    const id = this.selectedUserId();
     return this.attendanceLogs().filter(log => log.user_id === id);
   });
 
   individualLeaves = computed(() => {
-    const id = this.selectedUserId;
+    const id = this.selectedUserId();
     return this.leaveRequests().filter(req => req.user_id === id);
   });
 
+  canEditDisplayedProfile = computed(() => {
+    const me = this.supabaseService.currentUser();
+    return Boolean(me && (me.id === this.selectedUserId() || this.featureToggle.hasFeature('action.employee_edit_any')));
+  });
+
+  canViewBankDetails = computed(() => {
+    const me = this.supabaseService.currentUser();
+    return Boolean(me && (me.id === this.selectedUserId() || this.featureToggle.hasFeature('action.view_all_bank_details')));
+  });
+
+  constructor() {
+    effect(() => {
+      const me = this.supabaseService.currentUser();
+      const canInspectOthers = this.featureToggle.hasFeature('action.employee_edit_any');
+      if (me && !canInspectOthers && this.selectedUserId() !== me.id) {
+        this.selectedUserId.set(me.id);
+        this.isEditingContact = false;
+        this.initEditFields();
+      }
+    }, { allowSignalWrites: true });
+  }
+
   ngOnInit() {
     this.sub = this.route.queryParams.subscribe(params => {
-      if (params['id']) {
+      if (params['id'] && this.featureToggle.hasFeature('action.employee_edit_any')) {
         const found = this.workforce().find(w => w.id === params['id'] || w.employee_id === params['id']);
         if (found) {
-          this.selectedUserId = found.id;
+          this.selectedUserId.set(found.id);
+        }
+      } else {
+        const me = this.supabaseService.currentUser();
+        if (me && !this.featureToggle.hasFeature('action.employee_edit_any')) {
+          this.selectedUserId.set(me.id);
         }
       }
       this.initEditFields();
@@ -490,15 +544,18 @@ export class ProfileComponent implements OnInit, OnDestroy {
   selectMyProfile() {
     const me = this.supabaseService.currentUser();
     if (me) {
-      this.selectedUserId = me.id;
+      this.selectedUserId.set(me.id);
       this.router.navigate([], { queryParams: { id: me.id }, queryParamsHandling: 'merge' });
       this.initEditFields();
     }
   }
 
-  onSelectIndividual() {
+  onSelectIndividual(newId?: string) {
+    if (newId) {
+      this.selectedUserId.set(newId);
+    }
     this.isEditingContact = false;
-    this.router.navigate([], { queryParams: { id: this.selectedUserId }, queryParamsHandling: 'merge' });
+    this.router.navigate([], { queryParams: { id: this.selectedUserId() }, queryParamsHandling: 'merge' });
     this.initEditFields();
   }
 
@@ -516,7 +573,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   async saveContactInfo() {
-    await this.supabaseService.updateEmployeeContactInfo(this.selectedUserId, {
+    await this.supabaseService.updateEmployeeContactInfo(this.selectedUserId(), {
       phone: this.editPhone,
       address: this.editAddress,
       emergency_contact: this.editEmergency

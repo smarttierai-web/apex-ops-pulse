@@ -1,4 +1,72 @@
-export type UserRole = 'admin' | 'supervisor' | 'operator' | 'hr_manager';
+export type UserRole =
+  | 'super_admin'
+  | 'admin'
+  | 'hr_manager'
+  | 'payroll_officer'
+  | 'supervisor'
+  | 'safety_officer'
+  | 'operator';
+
+export type FeatureCategory = 'modules' | 'workforce' | 'operations' | 'finance' | 'governance';
+
+export type FeatureKey =
+  // Navigation & Module Access
+  | 'module.dashboard'
+  | 'module.profile'
+  | 'module.directory'
+  | 'module.leaves'
+  | 'module.payroll'
+  | 'module.attendance'
+  | 'module.biometric'
+  | 'module.performance'
+  | 'module.policies'
+  | 'module.settings'
+  // Granular Action & Data Toggles
+  | 'action.employee_onboard'
+  | 'action.employee_edit_any'
+  | 'action.view_all_bank_details'
+  | 'action.leave_approve_reject'
+  | 'action.attendance_override'
+  | 'action.payroll_process'
+  | 'action.performance_conduct'
+  | 'action.broadcast_announcement'
+  | 'action.biometric_punch'
+  | 'action.manage_feature_toggles'
+  | 'action.manage_supabase_config';
+
+export interface RoleDefinition {
+  slug: UserRole;
+  displayName: string;
+  shortLabel: string;
+  description: string;
+  hierarchyLevel: number;
+  badgeClass: string;
+  defaultLandingRoute: string;
+}
+
+export interface FeatureFlagDefinition {
+  key: FeatureKey;
+  name: string;
+  description: string;
+  category: FeatureCategory;
+  isGloballyEnabled: boolean;
+  isCoreSafety?: boolean;
+  updatedAt?: string;
+}
+
+export type RoleFeatureMatrix = Record<UserRole, Record<FeatureKey, boolean>>;
+
+export interface AuditLogEntry {
+  id: string;
+  actor_id: string;
+  actor_name: string;
+  actor_role: UserRole;
+  action: string;
+  target_type: 'feature_flag' | 'role_permission' | 'profile' | 'leave_request' | 'payroll' | 'attendance' | 'system';
+  target_id: string;
+  details: string;
+  created_at: string;
+}
 
 export type DepartmentType = 
   | 'Assembly' 

@@ -3,13 +3,15 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../shared/components/icon.component';
+import { HasFeatureDirective } from '../../shared/directives/has-feature.directive';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 import { AttendanceOverrideModalComponent } from '../modals/attendance-override-modal.component';
 
 @Component({
   selector: 'app-attendance',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, IconComponent, AttendanceOverrideModalComponent],
+  imports: [CommonModule, RouterModule, FormsModule, IconComponent, HasFeatureDirective, AttendanceOverrideModalComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -21,6 +23,7 @@ import { AttendanceOverrideModalComponent } from '../modals/attendance-override-
 
         <div class="flex items-center gap-2 self-start">
           <a
+            *appHasFeature="'module.biometric'"
             routerLink="/biometric"
             class="px-4 py-2 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
           >
@@ -29,8 +32,9 @@ import { AttendanceOverrideModalComponent } from '../modals/attendance-override-
           </a>
 
           <button
+            *appHasFeature="'action.attendance_override'"
             (click)="showPunchModal = true"
-            class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5"
+            class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <app-icon name="radio" [size]="14"></app-icon>
             <span>Manual Override</span>
@@ -180,13 +184,19 @@ import { AttendanceOverrideModalComponent } from '../modals/attendance-override-
 })
 export class AttendanceComponent {
   private supabaseService = inject(SupabaseService);
+  private featureToggle = inject(FeatureToggleService);
 
   metrics = this.supabaseService.metrics;
   filterType: 'all' | 'check_in' | 'check_out' = 'all';
   showPunchModal = false;
 
   filteredLogs = computed(() => {
-    const logs = this.supabaseService.attendanceLogs();
+    let logs = this.supabaseService.attendanceLogs();
+    const canViewAll = this.featureToggle.hasAnyFeature(['action.attendance_override', 'action.employee_edit_any', 'module.dashboard']);
+    if (!canViewAll) {
+      const me = this.supabaseService.currentUser();
+      if (me) logs = logs.filter(l => l.user_id === me.id);
+    }
     if (this.filterType === 'all') return logs;
     return logs.filter(l => l.type === this.filterType);
   });

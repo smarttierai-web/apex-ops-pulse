@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../shared/components/icon.component';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -77,32 +78,18 @@ import { environment } from '../../../environments/environment';
           <!-- Role Switching for Demo & RBAC test -->
           <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">RBAC Role Switcher (Preview Test)</h4>
-            <p class="text-xs text-slate-500">Switch current session role to test different UI permissions and RLS simulation:</p>
+            <p class="text-xs text-slate-500">Switch current session role to test feature toggles and RLS simulation:</p>
             <div class="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                (click)="supabaseService.switchUserRole('hr_manager')"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
-                [ngClass]="supabaseService.currentUser()?.role === 'hr_manager' ? 'bg-[#1B2C4E] text-white border-[#1B2C4E]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'"
-              >
-                HR Manager (Full Admin)
-              </button>
-              <button
-                type="button"
-                (click)="supabaseService.switchUserRole('supervisor')"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
-                [ngClass]="supabaseService.currentUser()?.role === 'supervisor' ? 'bg-[#1B2C4E] text-white border-[#1B2C4E]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'"
-              >
-                Supervisor (Shift Lead)
-              </button>
-              <button
-                type="button"
-                (click)="supabaseService.switchUserRole('operator')"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
-                [ngClass]="supabaseService.currentUser()?.role === 'operator' ? 'bg-[#1B2C4E] text-white border-[#1B2C4E]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'"
-              >
-                Operator (Worker)
-              </button>
+              @for (r of featureToggle.roles(); track r.slug) {
+                <button
+                  type="button"
+                  (click)="supabaseService.switchUserRole(r.slug)"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer"
+                  [ngClass]="supabaseService.currentUser()?.role === r.slug ? 'bg-[#1B2C4E] text-white border-[#1B2C4E]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'"
+                >
+                  {{ r.displayName }}
+                </button>
+              }
             </div>
           </div>
 
@@ -141,6 +128,7 @@ export class SettingsModalComponent {
   @Output() close = new EventEmitter<void>();
 
   supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
 
   supabaseUrl = localStorage.getItem('apex_supabase_url') || environment.supabaseUrl;
   supabaseKey = localStorage.getItem('apex_supabase_key') || environment.supabaseKey;

@@ -2,13 +2,15 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../shared/components/icon.component';
+import { HasFeatureDirective } from '../../shared/directives/has-feature.directive';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 import { PerformanceReview } from '../../core/models/workforce.model';
 
 @Component({
   selector: 'app-performance',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent, HasFeatureDirective],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -19,8 +21,9 @@ import { PerformanceReview } from '../../core/models/workforce.model';
         </div>
 
         <button
+          *appHasFeature="'action.performance_conduct'"
           (click)="showReviewModal = true"
-          class="px-4 py-2 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5 self-start"
+          class="px-4 py-2 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5 self-start cursor-pointer"
         >
           <app-icon name="plus" [size]="14"></app-icon>
           <span>Conduct Shift Appraisal</span>
@@ -351,6 +354,7 @@ import { PerformanceReview } from '../../core/models/workforce.model';
 })
 export class PerformanceComponent {
   supabaseService = inject(SupabaseService);
+  private featureToggle = inject(FeatureToggleService);
 
   reviews = this.supabaseService.performanceReviews;
   selectedPeriod = 'All';
@@ -364,7 +368,11 @@ export class PerformanceComponent {
   newComments = 'Outstanding line velocity and tool discipline throughout the week.';
 
   filteredReviews = computed(() => {
-    const list = this.reviews();
+    let list = this.reviews();
+    if (!this.featureToggle.hasFeature('action.performance_conduct')) {
+      const me = this.supabaseService.currentUser();
+      if (me) list = list.filter(r => r.user_id === me.id);
+    }
     if (this.selectedPeriod === 'All') return list;
     return list.filter(r => r.review_period === this.selectedPeriod);
   });

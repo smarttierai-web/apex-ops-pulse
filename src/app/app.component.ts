@@ -1,11 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterModule } from '@angular/router';
+import { Router, RouterOutlet, RouterModule } from '@angular/router';
 import { IconComponent } from './shared/components/icon.component';
 import { ToastContainerComponent } from './shared/components/toast-container.component';
+import { HasFeatureDirective } from './shared/directives/has-feature.directive';
 import { SupabaseService } from './core/services/supabase.service';
+import { FeatureToggleService } from './core/services/feature-toggle.service';
 import { SettingsModalComponent } from './features/modals/settings-modal.component';
 import { BiometricModalComponent } from './features/modals/biometric-modal.component';
+import { UserRole } from './core/models/workforce.model';
 
 @Component({
   selector: 'app-root',
@@ -16,6 +19,7 @@ import { BiometricModalComponent } from './features/modals/biometric-modal.compo
     RouterModule,
     IconComponent,
     ToastContainerComponent,
+    HasFeatureDirective,
     SettingsModalComponent,
     BiometricModalComponent
   ],
@@ -24,9 +28,13 @@ import { BiometricModalComponent } from './features/modals/biometric-modal.compo
 })
 export class AppComponent {
   supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
+  private router = inject(Router);
 
   currentUser = this.supabaseService.currentUser;
   metrics = this.supabaseService.metrics;
+  activeRoleDef = this.featureToggle.activeRoleDefinition;
+  allRoles = this.featureToggle.roles;
 
   showUserMenu = signal<boolean>(false);
   showSettingsModal = signal<boolean>(false);
@@ -43,5 +51,12 @@ export class AppComponent {
 
   closeMobileSidebar() {
     this.mobileSidebarOpen.set(false);
+  }
+
+  switchRoleAndRedirect(role: UserRole) {
+    this.supabaseService.switchUserRole(role);
+    this.showUserMenu.set(false);
+    const targetRoute = this.featureToggle.getFallbackRouteForActiveRole();
+    this.router.navigateByUrl(targetRoute);
   }
 }

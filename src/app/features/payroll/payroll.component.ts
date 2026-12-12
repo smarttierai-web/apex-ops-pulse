@@ -1,12 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IconComponent } from '../../shared/components/icon.component';
+import { HasFeatureDirective } from '../../shared/directives/has-feature.directive';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 
 @Component({
   selector: 'app-payroll',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [CommonModule, IconComponent, HasFeatureDirective],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -17,8 +19,9 @@ import { SupabaseService } from '../../core/services/supabase.service';
         </div>
 
         <button
+          *appHasFeature="'action.payroll_process'"
           (click)="processPayroll()"
-          class="px-4 py-2 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5 self-start"
+          class="px-4 py-2 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5 self-start cursor-pointer"
         >
           <app-icon name="payroll" [size]="14"></app-icon>
           <span>Process Monthly Payroll Batch</span>
@@ -75,7 +78,7 @@ import { SupabaseService } from '../../core/services/supabase.service';
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              @for (item of payrollRecords(); track item.id) {
+              @for (item of visiblePayrollRecords(); track item.id) {
                 <tr class="hover:bg-slate-50/80 transition-colors">
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-3">
@@ -117,9 +120,18 @@ import { SupabaseService } from '../../core/services/supabase.service';
 })
 export class PayrollComponent {
   private supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
 
   payrollRecords = this.supabaseService.payrollRecords;
   metrics = this.supabaseService.metrics;
+
+  visiblePayrollRecords = computed(() => {
+    const records = this.payrollRecords();
+    const canViewAll = this.featureToggle.hasAnyFeature(['action.payroll_process', 'action.view_all_bank_details']);
+    if (canViewAll) return records;
+    const me = this.supabaseService.currentUser();
+    return me ? records.filter(r => r.user_id === me.id) : [];
+  });
 
   processPayroll() {
     this.supabaseService.processPayrollRun();

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../shared/components/icon.component';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 import { LeaveRequest, LeaveType } from '../../core/models/workforce.model';
 
 @Component({
@@ -118,24 +119,30 @@ import { LeaveRequest, LeaveType } from '../../core/models/workforce.model';
             <div class="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between">
               <span class="text-[11px] text-slate-400">Supervisory Action</span>
               @if (leave.status === 'pending') {
-                <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    (click)="approve(leave.id)"
-                    class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1"
-                  >
-                    <app-icon name="check" [size]="13"></app-icon>
-                    <span>Approve</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="reject(leave.id)"
-                    class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1"
-                  >
-                    <app-icon name="x" [size]="13"></app-icon>
-                    <span>Reject</span>
-                  </button>
-                </div>
+                @if (featureToggle.hasFeature('action.leave_approve_reject')) {
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      (click)="approve(leave.id)"
+                      class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <app-icon name="check" [size]="13"></app-icon>
+                      <span>Approve</span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="reject(leave.id)"
+                      class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <app-icon name="x" [size]="13"></app-icon>
+                      <span>Reject</span>
+                    </button>
+                  </div>
+                } @else {
+                  <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
+                    Awaiting Supervisor Approval
+                  </span>
+                }
               } @else {
                 <span class="text-xs font-semibold text-slate-500">
                   Decision finalized: {{ leave.status | uppercase }}
@@ -225,8 +232,16 @@ import { LeaveRequest, LeaveType } from '../../core/models/workforce.model';
 })
 export class LeavesComponent {
   private supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
 
-  allLeaves = this.supabaseService.leaveRequests;
+  allLeaves = computed(() => {
+    const list = this.supabaseService.leaveRequests();
+    if (this.featureToggle.hasFeature('action.leave_approve_reject')) {
+      return list;
+    }
+    const me = this.supabaseService.currentUser();
+    return me ? list.filter(l => l.user_id === me.id) : list;
+  });
   selectedStatus: 'all' | 'pending' | 'approved' | 'rejected' = 'all';
 
   showCreateModal = false;

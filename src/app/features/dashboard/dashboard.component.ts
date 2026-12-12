@@ -2,7 +2,9 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon.component';
+import { HasFeatureDirective } from '../../shared/directives/has-feature.directive';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 import { EmployeeModalComponent } from '../modals/employee-modal.component';
 import { BroadcastModalComponent } from '../modals/broadcast-modal.component';
 import { AttendanceOverrideModalComponent } from '../modals/attendance-override-modal.component';
@@ -17,6 +19,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
     CommonModule,
     RouterModule,
     IconComponent,
+    HasFeatureDirective,
     EmployeeModalComponent,
     BroadcastModalComponent,
     AttendanceOverrideModalComponent,
@@ -36,6 +39,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
         <!-- Supabase Connection Indicator & Quick Action -->
         <div class="flex items-center gap-3">
           <div
+            *appHasFeature="'action.manage_supabase_config'"
             (click)="showSettingsModal = true"
             class="cursor-pointer px-3 py-1.5 rounded-full text-xs font-medium border flex items-center gap-2 transition-all hover:shadow-sm"
             [ngClass]="supabaseService.isLiveConnected() ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-100 border-slate-300 text-slate-700'"
@@ -46,6 +50,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
           </div>
 
           <button
+            *appHasFeature="'action.biometric_punch'"
             (click)="showBiometricModal = true"
             class="px-3.5 py-1.5 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
           >
@@ -54,6 +59,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
           </button>
 
           <a
+            *appHasFeature="'module.biometric'"
             routerLink="/biometric"
             class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5"
           >
@@ -80,7 +86,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
             </div>
           </div>
           <div class="mt-4 pt-3 border-t border-white/15">
-            <a routerLink="/directory" class="text-xs font-medium text-teal-100 hover:text-white flex items-center gap-1 group transition-colors">
+            <a *appHasFeature="'module.directory'" routerLink="/directory" class="text-xs font-medium text-teal-100 hover:text-white flex items-center gap-1 group transition-colors">
               <span>View Directory</span>
               <app-icon name="arrow-up-right" [size]="13" customClass="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></app-icon>
             </a>
@@ -160,6 +166,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
 
               <div class="flex items-center gap-2">
                 <button
+                  *appHasFeature="'action.attendance_override'"
                   (click)="showAttendanceModal = true"
                   class="text-xs text-teal-800 font-semibold hover:text-teal-900 flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-50 hover:bg-teal-100 transition-colors"
                 >
@@ -286,25 +293,31 @@ import { LeaveRequest } from '../../core/models/workforce.model';
                       <!-- Action Buttons: Approve / Reject -->
                       <td class="py-3 px-2 text-right">
                         @if (leave.status === 'pending') {
-                          <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-xs">
-                            <button
-                              type="button"
-                              (click)="onApproveLeave(leave)"
-                              class="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors"
-                              title="Approve Request"
-                            >
-                              Approve
-                            </button>
-                            <span class="text-slate-300">/</span>
-                            <button
-                              type="button"
-                              (click)="onRejectLeave(leave)"
-                              class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
-                              title="Reject Request"
-                            >
-                              Reject
-                            </button>
-                          </div>
+                          @if (featureToggle.hasFeature('action.leave_approve_reject')) {
+                            <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-xs">
+                              <button
+                                type="button"
+                                (click)="onApproveLeave(leave)"
+                                class="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors"
+                                title="Approve Request"
+                              >
+                                Approve
+                              </button>
+                              <span class="text-slate-300">/</span>
+                              <button
+                                type="button"
+                                (click)="onRejectLeave(leave)"
+                                class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                                title="Reject Request"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          } @else {
+                            <span class="inline-flex items-center text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md">
+                              Pending Review
+                            </span>
+                          }
                         } @else if (leave.status === 'approved') {
                           <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
                             <app-icon name="check" [size]="12"></app-icon>
@@ -329,13 +342,17 @@ import { LeaveRequest } from '../../core/models/workforce.model';
         <!-- RIGHT COLUMN: Quick Admin Actions & Payroll Status -->
         <div class="space-y-6">
 
-          <!-- CARD: Quick Admin Actions (Matches Mockup exact teal buttons) -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-5">
-            <h2 class="text-sm font-bold text-slate-900 tracking-tight mb-4">Quick Admin Actions</h2>
+          <!-- CARD: Quick Admin Actions (Governed by Role Feature Toggles) -->
+          <div
+            *appHasFeature="['action.employee_onboard', 'action.payroll_process', 'action.broadcast_announcement', 'action.biometric_punch', 'action.attendance_override']"
+            class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-5"
+          >
+            <h2 class="text-sm font-bold text-slate-900 tracking-tight mb-4">Quick Role Actions</h2>
             
             <div class="flex flex-col gap-3">
               <!-- Button 1: Add New Employee -->
               <button
+                *appHasFeature="'action.employee_onboard'"
                 type="button"
                 (click)="showEmployeeModal = true"
                 class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-[#0A7380] hover:bg-[#085e68] shadow-sm transition-all flex items-center justify-center gap-2 group"
@@ -346,6 +363,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
 
               <!-- Button 2: Process Payroll -->
               <button
+                *appHasFeature="'action.payroll_process'"
                 type="button"
                 (click)="onProcessPayroll()"
                 class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-[#0A7380] hover:bg-[#085e68] shadow-sm transition-all flex items-center justify-center gap-2"
@@ -356,6 +374,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
 
               <!-- Button 3: Broadcast Announcement -->
               <button
+                *appHasFeature="'action.broadcast_announcement'"
                 type="button"
                 (click)="showBroadcastModal = true"
                 class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-[#0A7380] hover:bg-[#085e68] shadow-sm transition-all flex items-center justify-center gap-2"
@@ -366,6 +385,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
 
               <!-- Button 4: Biometric Terminal / Punch -->
               <button
+                *appHasFeature="'action.biometric_punch'"
                 type="button"
                 (click)="showBiometricModal = true"
                 class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-[#0A7380] hover:bg-[#085e68] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
@@ -376,6 +396,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
 
               <!-- Button 5: Manual Override -->
               <button
+                *appHasFeature="'action.attendance_override'"
                 type="button"
                 (click)="showAttendanceModal = true"
                 class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all flex items-center justify-center gap-2"
@@ -387,7 +408,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
           </div>
 
           <!-- CARD: Payroll & Payment Status (Matches Mockup exact progress bar) -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-5">
+          <div *appHasFeature="'module.payroll'" class="bg-white rounded-2xl border border-slate-200/80 shadow-soft p-5">
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-sm font-bold text-slate-900 tracking-tight">Payroll & Payment Status</h2>
               <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-teal-50 text-teal-800">
@@ -454,6 +475,7 @@ import { LeaveRequest } from '../../core/models/workforce.model';
 })
 export class DashboardComponent {
   supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
 
   metrics = this.supabaseService.metrics;
   attendanceLogs = this.supabaseService.attendanceLogs;

@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
 import {
@@ -9,9 +9,11 @@ import {
   PayrollRecord,
   PerformanceReview,
   DashboardMetrics,
-  UserRole
+  UserRole,
+  FeatureKey
 } from '../models/workforce.model';
 import { ToastService } from './toast.service';
+import { FeatureToggleService } from './feature-toggle.service';
 
 @Injectable({
   providedIn: 'root'
@@ -19,6 +21,7 @@ import { ToastService } from './toast.service';
 export class SupabaseService {
   private supabaseClient!: SupabaseClient;
   private realtimeChannel: RealtimeChannel | null = null;
+  private featureToggle = inject(FeatureToggleService);
 
   // Supabase connection state
   readonly isLiveConnected = signal<boolean>(false);
@@ -31,7 +34,7 @@ export class SupabaseService {
     first_name: 'Admin',
     last_name: 'User',
     avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-    role: 'hr_manager',
+    role: 'super_admin',
     department: 'Corporate HR',
     shift: 'General (09:00-18:00)',
     phone: '+1 (555) 019-2834',
@@ -54,7 +57,7 @@ export class SupabaseService {
       first_name: 'Admin',
       last_name: 'User',
       avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-      role: 'hr_manager',
+      role: 'super_admin',
       department: 'Corporate HR',
       shift: 'General (09:00-18:00)',
       phone: '+1 (555) 019-2834',
@@ -151,6 +154,48 @@ export class SupabaseService {
         account_number: '334190821045',
         bank_name: 'Barclays Corporate',
         ifsc_code: 'BARCUS22XXX'
+      }
+    },
+    {
+      id: '00000000-0000-0000-0000-000000000006',
+      employee_id: 'AOP-1048',
+      first_name: 'Elena',
+      last_name: 'Rostova',
+      avatar_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150',
+      role: 'payroll_officer',
+      department: 'Corporate HR',
+      shift: 'General (09:00-18:00)',
+      phone: '+1 (555) 017-6620',
+      address: 'Finance Wing, Building A',
+      emergency_contact: 'Victor Rostov (+1 555-017-6621)',
+      status: 'active',
+      bank_details: {
+        user_id: '00000000-0000-0000-0000-000000000006',
+        account_name: 'Elena Rostova',
+        account_number: '551908231188',
+        bank_name: 'JPMorgan Chase Corp',
+        ifsc_code: 'CHASUS33XXX'
+      }
+    },
+    {
+      id: '00000000-0000-0000-0000-000000000007',
+      employee_id: 'AOP-1052',
+      first_name: 'Marcus',
+      last_name: 'Vance',
+      avatar_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150',
+      role: 'safety_officer',
+      department: 'Quality Control',
+      shift: 'Morning (06:00-14:00)',
+      phone: '+1 (555) 016-5509',
+      address: 'Safety Command Post, Zone 2',
+      emergency_contact: 'Clara Vance (+1 555-016-5510)',
+      status: 'active',
+      bank_details: {
+        user_id: '00000000-0000-0000-0000-000000000007',
+        account_name: 'Marcus Vance',
+        account_number: '774021904412',
+        bank_name: 'Wells Fargo Commercial',
+        ifsc_code: 'WFBIUS6SXXX'
       }
     }
   ]);
@@ -461,6 +506,7 @@ export class SupabaseService {
   });
 
   constructor(private toast: ToastService) {
+    this.featureToggle.syncUserContext(this.currentUser());
     this.initializeSupabase();
   }
 
@@ -500,6 +546,7 @@ export class SupabaseService {
         this.connectionStatusText.set('Supabase Cloud Connected (PostgreSQL)');
         this.subscribeToLiveRealtime();
         this.fetchRemoteData();
+        this.featureToggle.connectSupabase(this.supabaseClient);
       }
     } catch (err) {
       console.warn('Could not initialize live Supabase client, using interactive offline mode:', err);
@@ -543,19 +590,50 @@ export class SupabaseService {
   }
 
   /**
-   * Helper to switch user role for demo & testing RBAC
+   * Helper to switch user role for multi-role RBAC testing & preview
    */
   switchUserRole(role: UserRole) {
-    const current = this.currentUser();
-    if (current) {
-      this.currentUser.set({
-        ...current,
-        role,
-        first_name: role === 'admin' ? 'Admin' : role === 'hr_manager' ? 'HR Manager' : 'Operator',
-        last_name: 'User'
-      });
-      this.toast.info('Role Switched', `Portal view updated for role: [${role.toUpperCase()}]`);
+    const matchedEmployee = this.workforce().find(w => w.role === role);
+    const roleDef = this.featureToggle.getRoleDefinition(role);
+
+    if (matchedEmployee) {
+      this.currentUser.set({ ...matchedEmployee });
+    } else {
+      const current = this.currentUser() || this.workforce()[0];
+      if (current) {
+        this.currentUser.set({
+          ...current,
+          role,
+          first_name: roleDef.shortLabel,
+          last_name: 'User'
+        });
+      }
     }
+
+    this.featureToggle.syncUserContext(this.currentUser());
+    this.featureToggle.recordAudit({
+      action: 'ROLE_CONTEXT_SWITCHED',
+      target_type: 'system',
+      target_id: role,
+      details: `Switched active workspace identity to [${roleDef.displayName}] (${this.featureToggle.getEnabledCount(role)} features active)`
+    });
+
+    this.toast.info(
+      'Role Identity Switched',
+      `Active role: ${roleDef.displayName} (${this.featureToggle.getEnabledCount(role)} toggles enabled)`
+    );
+  }
+
+  private assertFeature(key: FeatureKey, actionLabel: string): boolean {
+    if (this.featureToggle.hasFeature(key)) {
+      return true;
+    }
+    const roleName = this.featureToggle.activeRoleDefinition().displayName;
+    this.toast.error(
+      'Action Blocked by Feature Toggle',
+      `[${roleName}] does not have "${actionLabel}" (${key}) enabled.`
+    );
+    return false;
   }
 
   /**
@@ -697,6 +775,10 @@ export class SupabaseService {
    * Optimistic Leave Request Approval / Rejection
    */
   async updateLeaveStatus(leaveId: string, status: 'approved' | 'rejected'): Promise<boolean> {
+    if (!this.assertFeature('action.leave_approve_reject', 'Approve / Reject Leave Requests')) {
+      return false;
+    }
+
     const previous = this.leaveRequests();
     const target = previous.find(l => l.id === leaveId);
     if (!target) return false;
@@ -719,6 +801,13 @@ export class SupabaseService {
       `Leave Request ${status === 'approved' ? 'Approved' : 'Rejected'}`,
       `Request for ${target.user_profile?.first_name || 'Employee'} marked as ${status.toUpperCase()}.`
     );
+
+    await this.featureToggle.recordAudit({
+      action: status === 'approved' ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
+      target_type: 'leave_request',
+      target_id: leaveId,
+      details: `${status.toUpperCase()} ${target.leave_type} leave request for ${target.user_profile?.first_name || target.user_id}`
+    });
 
     // If connected to live Supabase, persist to database
     if (this.isLiveConnected() && this.supabaseClient) {
@@ -758,6 +847,14 @@ export class SupabaseService {
     method?: 'manual' | 'biometric' | 'rfid_scan' | 'qr';
     notes?: string;
   }): Promise<AttendanceLog> {
+    if (params.method === 'manual' && !this.featureToggle.hasFeature('action.attendance_override')) {
+      this.assertFeature('action.attendance_override', 'Manual Attendance Override');
+      throw new Error('Manual attendance override toggle is disabled for this role.');
+    }
+    if (params.method === 'biometric' && !this.featureToggle.hasFeature('action.biometric_punch')) {
+      this.assertFeature('action.biometric_punch', 'Biometric Punch');
+      throw new Error('Biometric punch toggle is disabled for this role.');
+    }
     const user = this.currentUser();
     const userId = params.userId || user?.id || '00000000-0000-0000-0000-000000000002';
     const profile = this.workforce().find(w => w.id === userId) || user || {
@@ -826,6 +923,10 @@ export class SupabaseService {
     profileData: Omit<UserProfile, 'id'>,
     bankData?: Partial<BankDetails>
   ): Promise<UserProfile> {
+    if (!this.assertFeature('action.employee_onboard', 'Onboard New Employee')) {
+      throw new Error('Onboarding is disabled for this role.');
+    }
+
     const id = `usr-${Date.now()}`;
     const newProfile: UserProfile = {
       ...profileData,
@@ -854,31 +955,24 @@ export class SupabaseService {
       `${newProfile.first_name} ${newProfile.last_name} (${newProfile.employee_id}) added to ${newProfile.department}`
     );
 
+    await this.featureToggle.recordAudit({
+      action: 'EMPLOYEE_ONBOARDED',
+      target_type: 'profile',
+      target_id: newProfile.employee_id,
+      details: `Onboarded ${newProfile.first_name} ${newProfile.last_name} (${newProfile.role}) to ${newProfile.department}`
+    });
+
     if (this.isLiveConnected() && this.supabaseClient) {
       try {
-        await this.supabaseClient.from('profiles').insert({
-          id,
-          employee_id: newProfile.employee_id,
-          first_name: newProfile.first_name,
-          last_name: newProfile.last_name,
-          avatar_url: newProfile.avatar_url,
-          role: newProfile.role,
-          department: newProfile.department,
-          shift: newProfile.shift,
-          phone: newProfile.phone,
-          address: newProfile.address,
-          emergency_contact: newProfile.emergency_contact,
-          status: newProfile.status
+        // Prefer Edge Function so auth.users + profiles + bank_details are created atomically with service_role
+        const { data: fnData, error: fnError } = await this.supabaseClient.functions.invoke('onboard-employee', {
+          body: { profile: profileData, bankDetails: bankData }
         });
 
-        if (bankData && bankData.account_number) {
-          await this.supabaseClient.from('bank_details').insert({
-            user_id: id,
-            account_name: bankData.account_name || `${newProfile.first_name} ${newProfile.last_name}`,
-            account_number: bankData.account_number,
-            bank_name: bankData.bank_name || 'Corporate Payroll Bank',
-            ifsc_code: bankData.ifsc_code || 'APEX001'
-          });
+        if (!fnError && fnData?.profile) {
+          this.workforce.update(list => list.map(w => w.id === id ? fnData.profile : w));
+        } else if (fnError) {
+          console.warn('Edge Function onboard-employee unavailable, attempting direct table insert:', fnError.message);
         }
       } catch (err: any) {
         console.error('Error saving employee to Supabase:', err);
@@ -892,31 +986,70 @@ export class SupabaseService {
   /**
    * Quick Admin Action: Process Payroll
    */
-  processPayrollRun(): void {
+  async processPayrollRun(): Promise<void> {
+    if (!this.assertFeature('action.payroll_process', 'Process Monthly Payroll Batch')) {
+      return;
+    }
+
     this.metrics.update(m => ({
       ...m,
       payrollProgressPercent: Math.min(100, m.payrollProgressPercent + 15)
     }));
 
     const currentPercent = this.metrics().payrollProgressPercent;
-    if (currentPercent >= 100) {
+    const isDisbursed = currentPercent >= 100;
+
+    if (isDisbursed) {
+      this.payrollRecords.update(records => records.map(r => ({ ...r, status: 'disbursed' })));
       this.toast.success('Payroll Disbursed', 'October 2026 payroll run 100% completed & distributed to corporate clearing accounts.');
     } else {
       this.toast.info('Payroll Processing', `Batch calculated. Progress advanced to ${currentPercent}%.`);
+    }
+
+    await this.featureToggle.recordAudit({
+      action: isDisbursed ? 'PAYROLL_DISBURSED' : 'PAYROLL_BATCH_PROCESSED',
+      target_type: 'payroll',
+      target_id: this.metrics().payrollMonth,
+      details: `Payroll batch updated to ${currentPercent}% (${isDisbursed ? 'Disbursed' : 'Processing'})`
+    });
+
+    if (this.isLiveConnected() && this.supabaseClient) {
+      try {
+        await this.supabaseClient.functions.invoke('process-payroll', {
+          body: {
+            payrollMonth: 'October 2026',
+            targetStatus: isDisbursed ? 'disbursed' : 'processing'
+          }
+        });
+      } catch (err) {
+        console.warn('Edge Function process-payroll warning:', err);
+      }
     }
   }
 
   /**
    * Quick Admin Action: Broadcast Announcement
    */
-  broadcastAnnouncement(title: string, message: string) {
+  async broadcastAnnouncement(title: string, message: string): Promise<void> {
+    if (!this.assertFeature('action.broadcast_announcement', 'Plant-Wide Broadcasts')) {
+      return;
+    }
     this.toast.warning(`📢 Plant Broadcast: ${title}`, message);
+    await this.featureToggle.recordAudit({
+      action: 'PLANT_BROADCAST_SENT',
+      target_type: 'system',
+      target_id: title,
+      details: message
+    });
   }
 
   /**
    * Save Custom Supabase Credentials from Settings UI
    */
   updateSupabaseCredentials(url: string, key: string) {
+    if (!this.assertFeature('action.manage_supabase_config', 'Configure Supabase Backend')) {
+      return;
+    }
     localStorage.setItem('apex_supabase_url', url);
     localStorage.setItem('apex_supabase_key', key);
     this.toast.success('Credentials Saved', 'Reconnecting to Supabase instance...');

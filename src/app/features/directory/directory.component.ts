@@ -3,14 +3,16 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon.component';
+import { HasFeatureDirective } from '../../shared/directives/has-feature.directive';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { FeatureToggleService } from '../../core/services/feature-toggle.service';
 import { EmployeeModalComponent } from '../modals/employee-modal.component';
 import { UserProfile } from '../../core/models/workforce.model';
 
 @Component({
   selector: 'app-directory',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, IconComponent, EmployeeModalComponent],
+  imports: [CommonModule, FormsModule, RouterModule, IconComponent, HasFeatureDirective, EmployeeModalComponent],
   template: `
     <div class="space-y-6">
       <!-- Header -->
@@ -21,6 +23,7 @@ import { UserProfile } from '../../core/models/workforce.model';
         </div>
 
         <button
+          *appHasFeature="'action.employee_onboard'"
           (click)="showAddModal = true"
           class="px-4 py-2 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-semibold rounded-xl shadow-sm transition-all flex items-center gap-1.5 self-start cursor-pointer"
         >
@@ -235,35 +238,42 @@ import { UserProfile } from '../../core/models/workforce.model';
               </div>
 
               <!-- Section 3: Bank & Payroll Details -->
-              <div class="bg-teal-50/70 p-4 rounded-xl border border-teal-200 text-xs space-y-2">
-                <div class="font-bold text-teal-950 border-b border-teal-200 pb-1.5 flex items-center justify-between">
-                  <div class="flex items-center gap-1.5">
-                    <app-icon name="payroll" [size]="14" customClass="text-teal-800"></app-icon>
-                    <span>3. Direct Deposit Bank & Payroll Ledger</span>
+              @if (canViewSelectedBank()) {
+                <div class="bg-teal-50/70 p-4 rounded-xl border border-teal-200 text-xs space-y-2">
+                  <div class="font-bold text-teal-950 border-b border-teal-200 pb-1.5 flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                      <app-icon name="payroll" [size]="14" customClass="text-teal-800"></app-icon>
+                      <span>3. Direct Deposit Bank & Payroll Ledger</span>
+                    </div>
+                    <span class="text-[10px] bg-white px-2 py-0.5 rounded font-bold text-teal-800 border border-teal-200">
+                      Direct Payout Verified
+                    </span>
                   </div>
-                  <span class="text-[10px] bg-white px-2 py-0.5 rounded font-bold text-teal-800 border border-teal-200">
-                    Direct Payout Verified
-                  </span>
+                  <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <span class="text-teal-800/80 block text-[11px]">Account Name:</span>
+                      <span class="font-semibold text-slate-900">{{ selectedProfile.bank_details?.account_name || selectedProfile.first_name + ' ' + selectedProfile.last_name }}</span>
+                    </div>
+                    <div>
+                      <span class="text-teal-800/80 block text-[11px]">Corporate Bank Partner:</span>
+                      <span class="font-semibold text-slate-900">{{ selectedProfile.bank_details?.bank_name || 'Corporate Payroll Bank' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-teal-800/80 block text-[11px]">Bank Account Number:</span>
+                      <span class="font-mono font-bold text-slate-900">{{ selectedProfile.bank_details?.account_number || '441098231049' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-teal-800/80 block text-[11px]">IFSC / SWIFT Code:</span>
+                      <span class="font-mono font-bold text-teal-900">{{ selectedProfile.bank_details?.ifsc_code || 'APEX0092B' }}</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <span class="text-teal-800/80 block text-[11px]">Account Name:</span>
-                    <span class="font-semibold text-slate-900">{{ selectedProfile.bank_details?.account_name || selectedProfile.first_name + ' ' + selectedProfile.last_name }}</span>
-                  </div>
-                  <div>
-                    <span class="text-teal-800/80 block text-[11px]">Corporate Bank Partner:</span>
-                    <span class="font-semibold text-slate-900">{{ selectedProfile.bank_details?.bank_name || 'Corporate Payroll Bank' }}</span>
-                  </div>
-                  <div>
-                    <span class="text-teal-800/80 block text-[11px]">Bank Account Number:</span>
-                    <span class="font-mono font-bold text-slate-900">{{ selectedProfile.bank_details?.account_number || '441098231049' }}</span>
-                  </div>
-                  <div>
-                    <span class="text-teal-800/80 block text-[11px]">IFSC / SWIFT Code:</span>
-                    <span class="font-mono font-bold text-teal-900">{{ selectedProfile.bank_details?.ifsc_code || 'APEX0092B' }}</span>
-                  </div>
+              } @else {
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center gap-2.5">
+                  <app-icon name="shield" [size]="16" customClass="text-amber-600 shrink-0"></app-icon>
+                  <span>Direct deposit bank details masked (requires <span class="font-mono">action.view_all_bank_details</span>).</span>
                 </div>
-              </div>
+              }
 
               <div class="flex items-center justify-between pt-2 border-t">
                 <a
@@ -301,6 +311,7 @@ import { UserProfile } from '../../core/models/workforce.model';
 })
 export class DirectoryComponent {
   private supabaseService = inject(SupabaseService);
+  featureToggle = inject(FeatureToggleService);
 
   searchQuery = '';
   selectedDepartment = 'All';
@@ -308,6 +319,12 @@ export class DirectoryComponent {
 
   showAddModal = false;
   selectedProfile: UserProfile | null = null;
+
+  canViewSelectedBank(): boolean {
+    const me = this.supabaseService.currentUser();
+    if (!this.selectedProfile) return false;
+    return Boolean(me?.id === this.selectedProfile.id || this.featureToggle.hasFeature('action.view_all_bank_details'));
+  }
 
   filteredWorkforce = computed(() => {
     let list = this.supabaseService.workforce();

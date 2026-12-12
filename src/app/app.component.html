@@ -46,6 +46,7 @@
       <nav class="flex-1 px-3 py-6 space-y-1.5 overflow-y-auto">
         <!-- 1. Dashboard -->
         <a
+          *appHasFeature="'module.dashboard'"
           routerLink="/dashboard"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -58,6 +59,7 @@
 
         <!-- 1.5 Individual Employee Details -->
         <a
+          *appHasFeature="'module.profile'"
           routerLink="/profile"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -69,6 +71,7 @@
 
         <!-- 2. Employee Directory -->
         <a
+          *appHasFeature="'module.directory'"
           routerLink="/directory"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -80,6 +83,7 @@
 
         <!-- 3. Leave Management -->
         <a
+          *appHasFeature="'module.leaves'"
           routerLink="/leaves"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -98,6 +102,7 @@
 
         <!-- 4. Payroll & Payment -->
         <a
+          *appHasFeature="'module.payroll'"
           routerLink="/payroll"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -109,6 +114,7 @@
 
         <!-- 5. Daily Activity / Attendance -->
         <a
+          *appHasFeature="'module.attendance'"
           routerLink="/attendance"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -120,6 +126,7 @@
 
         <!-- Biometric Gate Terminal -->
         <a
+          *appHasFeature="'module.biometric'"
           routerLink="/biometric"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -134,6 +141,7 @@
 
         <!-- 6. Performance & Reviews -->
         <a
+          *appHasFeature="'module.performance'"
           routerLink="/performance"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -145,6 +153,7 @@
 
         <!-- 7. Company Policy -->
         <a
+          *appHasFeature="'module.policies'"
           routerLink="/policies"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
@@ -154,29 +163,38 @@
           <span>Company Policy</span>
         </a>
 
-        <!-- 8. Admin Settings -->
+        <!-- 8. Admin Settings & RBAC -->
         <a
+          *appHasFeature="'module.settings'"
           routerLink="/settings"
           (click)="closeMobileSidebar()"
           routerLinkActive="bg-gradient-to-r from-[#0A7380] to-[#13979B] text-white font-semibold shadow-md shadow-teal-950/20"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all group"
+          class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all group"
         >
-          <app-icon name="settings" [size]="18" customClass="text-slate-300 group-hover:text-white"></app-icon>
-          <span>Admin Settings</span>
+          <div class="flex items-center gap-3">
+            <app-icon name="settings" [size]="18" customClass="text-slate-300 group-hover:text-white"></app-icon>
+            <span>Admin &amp; Toggles</span>
+          </div>
+          <span class="px-1.5 py-0.5 rounded bg-teal-500/20 text-[9px] font-mono text-teal-300 border border-teal-500/30">
+            RBAC
+          </span>
         </a>
       </nav>
 
       <!-- Sidebar Footer Telemetry -->
       <div class="p-4 border-t border-[#263C66]/50 bg-[#15233E]/60 text-xs">
         <div class="flex items-center justify-between text-[11px] text-slate-400">
-          <span>Supabase Realtime</span>
-          <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 live-beacon"></span>
-            Syncing
+          <span>Active Role</span>
+          <span class="font-semibold text-teal-300">{{ activeRoleDef().shortLabel }}</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+          <span>Enabled Toggles</span>
+          <span class="font-mono font-semibold text-emerald-400">
+            {{ featureToggle.enabledCountForActiveRole() }}/{{ featureToggle.featureFlags().length }}
           </span>
         </div>
         <div class="mt-2 text-[10px] text-slate-500 font-mono">
-          PostgreSQL RLS • Apex v2026.10
+          PostgreSQL RLS • Apex v2026.12
         </div>
       </div>
     </aside>
@@ -231,6 +249,7 @@
 
           <!-- Biometric Quick Punch Button -->
           <button
+            *appHasFeature="'action.biometric_punch'"
             type="button"
             (click)="showBiometricModal.set(true)"
             class="hidden md:flex items-center gap-2 px-3.5 py-1.5 bg-[#0A7380] hover:bg-[#085a64] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
@@ -241,7 +260,7 @@
           </button>
 
           <!-- Notification Bell with Red Badge -->
-          <div class="relative">
+          <div class="relative" *appHasFeature="'module.leaves'">
             <button
               type="button"
               routerLink="/leaves"
@@ -260,7 +279,7 @@
             <button
               type="button"
               (click)="toggleUserMenu()"
-              class="flex items-center gap-3 pl-1 pr-2.5 py-1 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all text-left"
+              class="flex items-center gap-3 pl-1 pr-2.5 py-1 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all text-left cursor-pointer"
             >
               <img
                 [src]="currentUser()?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'"
@@ -268,11 +287,13 @@
                 class="w-8 h-8 rounded-full object-cover ring-2 ring-teal-600/30"
               />
               <div class="hidden md:block leading-tight">
-                <div class="text-xs font-bold text-slate-800 flex items-center gap-1">
+                <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <span>{{ currentUser()?.first_name }} {{ currentUser()?.last_name }}</span>
                 </div>
-                <div class="text-[10px] text-slate-400 font-medium">
-                  ({{ currentUser()?.role === 'hr_manager' ? 'HR Manager' : currentUser()?.role === 'admin' ? 'Admin' : 'Operator' }})
+                <div class="text-[10px] font-semibold mt-0.5 flex items-center gap-1">
+                  <span class="px-1.5 py-0.2 rounded border text-[9px] uppercase tracking-wider" [ngClass]="activeRoleDef().badgeClass">
+                    {{ activeRoleDef().displayName }}
+                  </span>
                 </div>
               </div>
               <app-icon name="chevron-down" [size]="14" customClass="text-slate-400"></app-icon>
@@ -280,15 +301,40 @@
 
             <!-- Dropdown Menu -->
             @if (showUserMenu()) {
-              <div class="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-40 animate-in fade-in zoom-in-95 duration-150">
+              <div class="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-40 animate-in fade-in zoom-in-95 duration-150">
                 <div class="px-4 py-2 border-b border-slate-100">
                   <div class="text-xs font-bold text-slate-900">{{ currentUser()?.first_name }} {{ currentUser()?.last_name }}</div>
-                  <div class="text-[11px] text-slate-500 font-mono">{{ currentUser()?.employee_id }}</div>
-                  <div class="text-[10px] text-teal-800 font-semibold mt-0.5 uppercase">{{ currentUser()?.department }}</div>
+                  <div class="text-[11px] text-slate-500 font-mono">{{ currentUser()?.employee_id }} • {{ currentUser()?.department }}</div>
+                  <div class="mt-1 inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded border uppercase" [ngClass]="activeRoleDef().badgeClass">
+                    {{ activeRoleDef().displayName }}
+                  </div>
+                </div>
+
+                <!-- Quick Multi-Role Switcher for RBAC Testing -->
+                <div class="px-3 py-2 border-b border-slate-100 bg-slate-50/70">
+                  <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 mb-1.5">
+                    Switch Active Role ({{ allRoles().length }})
+                  </div>
+                  <div class="grid grid-cols-1 gap-0.5 max-h-44 overflow-y-auto">
+                    @for (r of allRoles(); track r.slug) {
+                      <button
+                        type="button"
+                        (click)="switchRoleAndRedirect(r.slug)"
+                        class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer"
+                        [ngClass]="currentUser()?.role === r.slug ? 'bg-[#1B2C4E] text-white font-bold' : 'text-slate-700 hover:bg-white hover:shadow-2xs'"
+                      >
+                        <span>{{ r.displayName }}</span>
+                        <span class="text-[9px] font-mono opacity-80">
+                          {{ featureToggle.getEnabledCount(r.slug) }}/{{ featureToggle.featureFlags().length }}
+                        </span>
+                      </button>
+                    }
+                  </div>
                 </div>
 
                 <div class="py-1 text-xs">
                   <a
+                    *appHasFeature="'module.profile'"
                     routerLink="/profile"
                     (click)="showUserMenu.set(false)"
                     class="flex items-center gap-2 px-4 py-2 text-slate-800 hover:bg-slate-50 hover:text-teal-800 font-semibold"
@@ -298,18 +344,20 @@
                   </a>
 
                   <a
+                    *appHasFeature="'module.settings'"
                     routerLink="/settings"
                     (click)="showUserMenu.set(false)"
                     class="flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                   >
                     <app-icon name="settings" [size]="14"></app-icon>
-                    <span>Supabase DB Settings</span>
+                    <span>RBAC &amp; Feature Toggles</span>
                   </a>
 
                   <button
+                    *appHasFeature="'action.manage_supabase_config'"
                     type="button"
                     (click)="showSettingsModal.set(true); showUserMenu.set(false)"
-                    class="w-full flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-left"
+                    class="w-full flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-left cursor-pointer"
                   >
                     <app-icon name="database" [size]="14"></app-icon>
                     <span>Configure Postgres RLS</span>
