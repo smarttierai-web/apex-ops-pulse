@@ -1,12 +1,12 @@
-<div class="min-h-screen bg-[#F4F6F9] flex flex-col antialiased">
+<div class="min-h-screen bg-[#EEF4F7] flex flex-col antialiased">
   
-  <div class="flex-1 flex overflow-hidden">
+  <div class="flex-1 flex overflow-x-clip">
     
     <!-- ============================================== -->
     <!-- LEFT SIDEBAR: Deep Navy (#1B2C4E) Enterprise OS -->
     <!-- ============================================== -->
     <aside
-      class="w-64 bg-[#1B2C4E] text-slate-200 flex flex-col shrink-0 z-30 transition-all duration-300"
+      class="w-64 bg-[#1B2C4E] text-slate-200 flex flex-col shrink-0 z-30 transition-all duration-300 md:sticky md:top-0 md:h-screen"
       [ngClass]="{
         'fixed inset-y-0 left-0 shadow-2xl': mobileSidebarOpen(),
         'hidden md:flex': !mobileSidebarOpen()
@@ -207,12 +207,55 @@
     ></div>
 
     <!-- ============================================== -->
-    <!-- MAIN CONTENT CONTAINER                         -->
+    <!-- MAIN CONTENT CONTAINER (Scrollable Design Canvas) -->
     <!-- ============================================== -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <div class="flex-1 flex flex-col min-w-0 relative design-scroll-canvas">
+
+      <!-- Scrollable Architectural & Editorial Background Layer -->
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        <!-- Top-Right Luminous Teal Aurora & Drafting Dot Cluster -->
+        <div class="absolute -top-24 -right-24 w-[480px] h-[480px] rounded-full bg-gradient-to-br from-[#13979B]/20 via-[#2DD4BF]/10 to-transparent blur-3xl"></div>
+        <div class="absolute top-6 right-8 w-80 h-56 design-dot-matrix opacity-70 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"></div>
+
+        <!-- Top Sweeping Architectural Wave SVG (scrolls with page) -->
+        <svg class="absolute top-0 left-0 w-full h-[360px] opacity-65" viewBox="0 0 1440 360" fill="none" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="apexRibbonTop" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#0A7380" stop-opacity="0.10" />
+              <stop offset="50%" stop-color="#13979B" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#1B2C4E" stop-opacity="0.11" />
+            </linearGradient>
+          </defs>
+          <path d="M0,130 C320,230 560,20 960,115 C1190,170 1330,95 1440,60 L1440,0 L0,0 Z" fill="url(#apexRibbonTop)" />
+          <path d="M0,185 C340,265 620,65 1020,150 C1230,195 1350,145 1440,120" stroke="#0A7380" stroke-opacity="0.16" stroke-width="1.5" />
+          <path d="M0,210 C380,295 660,105 1060,185 C1260,225 1370,175 1440,155" stroke="#1B2C4E" stroke-opacity="0.10" stroke-width="1" stroke-dasharray="6 6" />
+        </svg>
+
+        <!-- Mid-Scroll Left Glow & Geometric Drafting Arcs -->
+        <div class="absolute top-[42%] -left-28 w-[420px] h-[420px] rounded-full bg-gradient-to-tr from-[#1B2C4E]/12 via-[#0A7380]/10 to-transparent blur-3xl"></div>
+        <svg class="hidden lg:block absolute top-[38%] -left-10 w-96 h-96 opacity-40" viewBox="0 0 320 320" fill="none">
+          <circle cx="120" cy="160" r="110" stroke="#0A7380" stroke-opacity="0.16" stroke-width="1" />
+          <circle cx="120" cy="160" r="150" stroke="#1B2C4E" stroke-opacity="0.10" stroke-width="1" stroke-dasharray="5 5" />
+          <circle cx="120" cy="160" r="68" stroke="#13979B" stroke-opacity="0.18" stroke-width="1.2" />
+        </svg>
+
+        <!-- Lower-Scroll Horizon Contour & Accent Mesh -->
+        <div class="absolute bottom-12 right-10 w-[440px] h-[340px] rounded-full bg-gradient-to-tl from-[#0A7380]/14 via-[#2DD4BF]/10 to-transparent blur-3xl"></div>
+        <svg class="absolute bottom-0 left-0 w-full h-[240px] opacity-60" viewBox="0 0 1440 240" fill="none" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="apexRibbonBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1B2C4E" stop-opacity="0.08" />
+              <stop offset="60%" stop-color="#0A7380" stop-opacity="0.08" />
+              <stop offset="100%" stop-color="#13979B" stop-opacity="0.12" />
+            </linearGradient>
+          </defs>
+          <path d="M0,190 C360,95 720,210 1080,125 C1260,82 1365,110 1440,135 L1440,240 L0,240 Z" fill="url(#apexRibbonBottom)" />
+          <path d="M0,160 C380,65 730,185 1090,100 C1270,58 1370,88 1440,110" stroke="#0A7380" stroke-opacity="0.14" stroke-width="1.25" />
+        </svg>
+      </div>
       
-      <!-- TOP HEADER BAR (Matches Mockup) -->
-      <header class="h-18 px-6 py-4 bg-white border-b border-slate-200/80 shrink-0 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+      <!-- TOP HEADER BAR (Frosted Sticky Glass) -->
+      <header class="h-18 px-6 py-4 bg-white/80 backdrop-blur-md border-b border-slate-200/70 shrink-0 flex items-center justify-between sticky top-0 z-20 shadow-xs">
         
         <!-- Left: Mobile menu toggle & Title -->
         <div class="flex items-center gap-4">
@@ -382,12 +425,12 @@
       </header>
 
       <!-- PAGE CONTENT ROUTER -->
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+      <main class="relative z-10 flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
         <router-outlet></router-outlet>
       </main>
 
       <!-- FOOTER -->
-      <footer class="px-6 py-4 border-t border-slate-200/80 bg-white text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer class="relative z-10 px-6 py-4 border-t border-slate-200/70 bg-white/75 backdrop-blur-md text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-teal-600"></span>
           <span class="font-semibold text-slate-600">Apex OpsPulse Enterprise OS</span>

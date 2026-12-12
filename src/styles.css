@@ -3,10 +3,14 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: #1e293b;
-    background-color: #f1f5f9;
+    background-color: #eef4f7;
   }
 }
 
@@ -24,6 +28,33 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Scrollable studio-grade architectural background canvas */
+.design-scroll-canvas {
+  background-color: #f3f7fa;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(19, 151, 155, 0.12) 0%, transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(27, 44, 78, 0.10) 0%, transparent 42%),
+    radial-gradient(circle at 20% 58%, rgba(45, 212, 191, 0.09) 0%, transparent 40%),
+    radial-gradient(circle at 85% 84%, rgba(10, 115, 128, 0.12) 0%, transparent 44%),
+    linear-gradient(to right, rgba(27, 44, 78, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 44, 78, 0.035) 1px, transparent 1px),
+    linear-gradient(180deg, #eff8f9 0%, #f5f8fc 35%, #edf3f8 70%, #e7f2f4 100%);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    48px 48px,
+    48px 48px,
+    100% 100%;
+  background-attachment: local;
+}
+
+.design-dot-matrix {
+  background-image: radial-gradient(rgba(10, 115, 128, 0.16) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
 }
 
 /* Pulse beacon animation for real-time live indicator */

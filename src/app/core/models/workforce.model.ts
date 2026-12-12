@@ -124,9 +124,67 @@ export interface AttendanceLog {
   user_id: string;
   type: AttendanceType;
   timestamp: string;
+  recorded_at?: string;
   method: PunchMethod;
+  device_code?: string;
+  gate_name?: string;
+  verify_confidence?: number;
   notes?: string;
   user_profile?: UserProfile;
+}
+
+export type BiometricVendor = 'zkteco' | 'essl' | 'suprema' | 'hikvision' | 'webauthn' | 'usb_serial';
+export type BiometricProtocol = 'adms_http_push' | 'webhook_json' | 'tcp_bridge' | 'webauthn' | 'usb_hid_serial';
+export type BiometricCaptureType = 'fingerprint' | 'face' | 'rfid_palm' | 'webauthn';
+
+export interface BiometricDevice {
+  id: string;
+  device_code: string;
+  name: string;
+  vendor: BiometricVendor;
+  ip_address: string;
+  port: number;
+  protocol: BiometricProtocol;
+  location_gate: string;
+  status: 'online' | 'offline' | 'syncing';
+  enrolled_count: number;
+  last_heartbeat_at: string;
+  webhook_secret?: string;
+}
+
+export interface BiometricEnrollment {
+  id: string;
+  user_id: string;
+  device_id: string;
+  device_code: string;
+  device_user_pin: string;
+  biometric_type: BiometricCaptureType;
+  finger_index?: number;
+  template_hash: string;
+  webauthn_credential_id?: string;
+  enrolled_at: string;
+  status: 'active' | 'revoked';
+  user_profile?: UserProfile;
+}
+
+export type DayActivityStatus = 'on_floor' | 'completed_day' | 'on_break' | 'not_started';
+
+export interface DailyActivitySummary {
+  user_id: string;
+  activity_date: string;
+  employee: UserProfile;
+  day_start_at: string | null;
+  day_start_label: string;
+  day_start_gate: string;
+  day_end_at: string | null;
+  day_end_label: string;
+  day_end_gate: string;
+  break_count: number;
+  total_punches: number;
+  worked_minutes: number;
+  worked_duration_label: string;
+  day_status: DayActivityStatus;
+  punches: AttendanceLog[];
 }
 
 export interface LeaveRequest {

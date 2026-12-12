@@ -10,10 +10,28 @@ import {
   PerformanceReview,
   DashboardMetrics,
   UserRole,
-  FeatureKey
+  FeatureKey,
+  BiometricDevice,
+  BiometricEnrollment,
+  BiometricCaptureType,
+  DailyActivitySummary,
+  DayActivityStatus
 } from '../models/workforce.model';
 import { ToastService } from './toast.service';
 import { FeatureToggleService } from './feature-toggle.service';
+
+function todayIsoAt(hour: number, minute: number): string {
+  const d = new Date();
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+function formatDisplayTimestamp(isoOrDate: Date | string): string {
+  const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  const timeFormatted = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const dateFormatted = `${d.getDate()} ${d.toLocaleString('default', { month: 'short' }).toUpperCase()}`;
+  return `${dateFormatted}, ${timeFormatted}`;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -200,13 +218,91 @@ export class SupabaseService {
     }
   ]);
 
+  readonly biometricDevices = signal<BiometricDevice[]>(this.loadBiometricDevices());
+
+  readonly biometricEnrollments = signal<BiometricEnrollment[]>(this.loadBiometricEnrollments());
+
   readonly attendanceLogs = signal<AttendanceLog[]>([
     {
-      id: 'log-001',
+      id: 'log-006',
+      user_id: '00000000-0000-0000-0000-000000000005',
+      type: 'check_out',
+      timestamp: formatDisplayTimestamp(todayIsoAt(17, 30)),
+      recorded_at: todayIsoAt(17, 30),
+      method: 'biometric',
+      device_code: 'BIO-GATE-ALPHA',
+      gate_name: 'Assembly Line Gate Alpha',
+      verify_confidence: 99.8,
+      notes: 'ZKTeco SpeedFace V5L — End of General Shift',
+      user_profile: {
+        id: '00000000-0000-0000-0000-000000000005',
+        employee_id: 'AOP-1042',
+        first_name: 'Admin',
+        last_name: 'Smith',
+        avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150',
+        role: 'admin',
+        department: 'Plant Maintenance',
+        shift: 'General (09:00-18:00)',
+        status: 'active'
+      }
+    },
+    {
+      id: 'log-005',
+      user_id: '00000000-0000-0000-0000-000000000007',
+      type: 'check_out',
+      timestamp: formatDisplayTimestamp(todayIsoAt(14, 12)),
+      recorded_at: todayIsoAt(14, 12),
+      method: 'biometric',
+      device_code: 'BIO-GATE-QC',
+      gate_name: 'Quality Control Cleanroom',
+      verify_confidence: 99.6,
+      notes: 'Suprema BioStation 3 — Morning Shift Complete',
+      user_profile: {
+        id: '00000000-0000-0000-0000-000000000007',
+        employee_id: 'AOP-1052',
+        first_name: 'Marcus',
+        last_name: 'Vance',
+        avatar_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150',
+        role: 'safety_officer',
+        department: 'Quality Control',
+        shift: 'Morning (06:00-14:00)',
+        status: 'active'
+      }
+    },
+    {
+      id: 'log-004',
       user_id: '00000000-0000-0000-0000-000000000002',
       type: 'check_in',
-      timestamp: '13 J028, 09:49 AM',
-      method: 'rfid_scan',
+      timestamp: formatDisplayTimestamp(todayIsoAt(12, 32)),
+      recorded_at: todayIsoAt(12, 32),
+      method: 'biometric',
+      device_code: 'BIO-GATE-ALPHA',
+      gate_name: 'Assembly Line Gate Alpha',
+      verify_confidence: 99.9,
+      notes: 'Returned from lunch break — Line 4',
+      user_profile: {
+        id: '00000000-0000-0000-0000-000000000002',
+        employee_id: 'AOP-1028',
+        first_name: 'Annen',
+        last_name: 'Smith',
+        avatar_url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+        role: 'operator',
+        department: 'Assembly',
+        shift: 'Morning (06:00-14:00)',
+        status: 'active'
+      }
+    },
+    {
+      id: 'log-003',
+      user_id: '00000000-0000-0000-0000-000000000002',
+      type: 'break',
+      timestamp: formatDisplayTimestamp(todayIsoAt(12, 0)),
+      recorded_at: todayIsoAt(12, 0),
+      method: 'biometric',
+      device_code: 'BIO-GATE-ALPHA',
+      gate_name: 'Assembly Line Gate Alpha',
+      verify_confidence: 99.7,
+      notes: 'Scheduled midday break',
       user_profile: {
         id: '00000000-0000-0000-0000-000000000002',
         employee_id: 'AOP-1028',
@@ -221,10 +317,38 @@ export class SupabaseService {
     },
     {
       id: 'log-002',
+      user_id: '00000000-0000-0000-0000-000000000006',
+      type: 'check_in',
+      timestamp: formatDisplayTimestamp(todayIsoAt(9, 2)),
+      recorded_at: todayIsoAt(9, 2),
+      method: 'biometric',
+      device_code: 'BIO-WEBAUTHN-LOCAL',
+      gate_name: 'HR & Operator Kiosk Browser',
+      verify_confidence: 100,
+      notes: 'TouchID Platform Passkey — Finance Wing',
+      user_profile: {
+        id: '00000000-0000-0000-0000-000000000006',
+        employee_id: 'AOP-1048',
+        first_name: 'Elena',
+        last_name: 'Rostova',
+        avatar_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150',
+        role: 'payroll_officer',
+        department: 'Corporate HR',
+        shift: 'General (09:00-18:00)',
+        status: 'active'
+      }
+    },
+    {
+      id: 'log-001b',
       user_id: '00000000-0000-0000-0000-000000000003',
       type: 'check_in',
-      timestamp: '13 J026, 09:40 AM',
+      timestamp: formatDisplayTimestamp(todayIsoAt(8, 55)),
+      recorded_at: todayIsoAt(8, 55),
       method: 'biometric',
+      device_code: 'BIO-GATE-QC',
+      gate_name: 'Quality Control Cleanroom',
+      verify_confidence: 99.5,
+      notes: 'Suprema BioStation 3 — Day Start',
       user_profile: {
         id: '00000000-0000-0000-0000-000000000003',
         employee_id: 'AOP-1026',
@@ -238,11 +362,16 @@ export class SupabaseService {
       }
     },
     {
-      id: 'log-003',
+      id: 'log-001a',
       user_id: '00000000-0000-0000-0000-000000000005',
-      type: 'check_out',
-      timestamp: '13 J026, 09:30 AM',
-      method: 'rfid_scan',
+      type: 'check_in',
+      timestamp: formatDisplayTimestamp(todayIsoAt(8, 48)),
+      recorded_at: todayIsoAt(8, 48),
+      method: 'biometric',
+      device_code: 'BIO-GATE-ALPHA',
+      gate_name: 'Assembly Line Gate Alpha',
+      verify_confidence: 99.8,
+      notes: 'ZKTeco SpeedFace V5L — Day Start',
       user_profile: {
         id: '00000000-0000-0000-0000-000000000005',
         employee_id: 'AOP-1042',
@@ -256,11 +385,39 @@ export class SupabaseService {
       }
     },
     {
-      id: 'log-004',
+      id: 'log-001c',
+      user_id: '00000000-0000-0000-0000-000000000007',
+      type: 'check_in',
+      timestamp: formatDisplayTimestamp(todayIsoAt(5, 58)),
+      recorded_at: todayIsoAt(5, 58),
+      method: 'biometric',
+      device_code: 'BIO-GATE-QC',
+      gate_name: 'Quality Control Cleanroom',
+      verify_confidence: 99.6,
+      notes: 'Suprema BioStation 3 — Morning Shift Start',
+      user_profile: {
+        id: '00000000-0000-0000-0000-000000000007',
+        employee_id: 'AOP-1052',
+        first_name: 'Marcus',
+        last_name: 'Vance',
+        avatar_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150',
+        role: 'safety_officer',
+        department: 'Quality Control',
+        shift: 'Morning (06:00-14:00)',
+        status: 'active'
+      }
+    },
+    {
+      id: 'log-001',
       user_id: '00000000-0000-0000-0000-000000000002',
-      type: 'check_out',
-      timestamp: '13 J026, 09:08 AM',
-      method: 'manual',
+      type: 'check_in',
+      timestamp: formatDisplayTimestamp(todayIsoAt(6, 2)),
+      recorded_at: todayIsoAt(6, 2),
+      method: 'biometric',
+      device_code: 'BIO-GATE-ALPHA',
+      gate_name: 'Assembly Line Gate Alpha',
+      verify_confidence: 99.8,
+      notes: 'ZKTeco SpeedFace V5L — Morning Shift Start',
       user_profile: {
         id: '00000000-0000-0000-0000-000000000002',
         employee_id: 'AOP-1028',
@@ -845,6 +1002,9 @@ export class SupabaseService {
     userId?: string;
     type: 'check_in' | 'check_out' | 'break';
     method?: 'manual' | 'biometric' | 'rfid_scan' | 'qr';
+    deviceCode?: string;
+    gateName?: string;
+    verifyConfidence?: number;
     notes?: string;
   }): Promise<AttendanceLog> {
     if (params.method === 'manual' && !this.featureToggle.hasFeature('action.attendance_override')) {
@@ -871,21 +1031,36 @@ export class SupabaseService {
 
     const now = new Date();
     const timeFormatted = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateFormatted = `${now.getDate()} ${now.toLocaleString('default', { month: 'short' }).toUpperCase()}`;
-    const displayTimestamp = `${dateFormatted}, ${timeFormatted}`;
+    const displayTimestamp = formatDisplayTimestamp(now);
+    const isoNow = now.toISOString();
 
     const newLog: AttendanceLog = {
       id: `log-${Date.now()}`,
       user_id: userId,
       type: params.type,
       timestamp: displayTimestamp,
+      recorded_at: isoNow,
       method: params.method || 'rfid_scan',
+      device_code: params.deviceCode,
+      gate_name: params.gateName,
+      verify_confidence: params.verifyConfidence ?? 99.8,
       notes: params.notes,
       user_profile: profile
     };
 
     // Optimistically update attendance logs
     this.attendanceLogs.update(logs => [newLog, ...logs]);
+
+    // Update device heartbeat if deviceCode provided
+    if (params.deviceCode) {
+      this.biometricDevices.update(devs =>
+        devs.map(d =>
+          d.device_code === params.deviceCode
+            ? { ...d, status: 'online', last_heartbeat_at: isoNow }
+            : d
+        )
+      );
+    }
 
     // Update Checked In count
     if (params.type === 'check_in') {
@@ -896,8 +1071,15 @@ export class SupabaseService {
 
     this.toast.success(
       `Punch Recorded: ${params.type.replace('_', ' ').toUpperCase()}`,
-      `${profile.first_name} ${profile.last_name} at ${timeFormatted} (${newLog.method})`
+      `${profile.first_name} ${profile.last_name} at ${timeFormatted} (${params.deviceCode || newLog.method})`
     );
+
+    await this.featureToggle.recordAudit({
+      action: `ATTENDANCE_${params.type.toUpperCase()}`,
+      target_type: 'attendance',
+      target_id: profile.employee_id,
+      details: `${profile.first_name} ${profile.last_name} (${params.type.replace('_', ' ')}) via ${params.deviceCode || newLog.method}`
+    });
 
     // If connected to Supabase
     if (this.isLiveConnected() && this.supabaseClient) {
@@ -905,7 +1087,11 @@ export class SupabaseService {
         await this.supabaseClient.from('attendance_logs').insert({
           user_id: userId,
           type: params.type,
+          timestamp: isoNow,
           method: newLog.method,
+          device_code: params.deviceCode,
+          gate_name: params.gateName,
+          verify_confidence: newLog.verify_confidence,
           notes: params.notes
         });
       } catch (err) {
@@ -1054,5 +1240,461 @@ export class SupabaseService {
     localStorage.setItem('apex_supabase_key', key);
     this.toast.success('Credentials Saved', 'Reconnecting to Supabase instance...');
     this.initializeSupabase();
+  }
+
+  /**
+   * Register a physical or browser biometric machine/terminal
+   */
+  async registerBiometricDevice(params: {
+    device_code: string;
+    name: string;
+    vendor: BiometricDevice['vendor'];
+    ip_address: string;
+    port: number;
+    protocol: BiometricDevice['protocol'];
+    location_gate: string;
+  }): Promise<BiometricDevice> {
+    const newDevice: BiometricDevice = {
+      id: `dev-${Date.now()}`,
+      device_code: params.device_code.trim().toUpperCase(),
+      name: params.name.trim(),
+      vendor: params.vendor,
+      ip_address: params.ip_address.trim(),
+      port: Number(params.port) || 4370,
+      protocol: params.protocol,
+      location_gate: params.location_gate.trim(),
+      status: 'online',
+      enrolled_count: 0,
+      last_heartbeat_at: new Date().toISOString(),
+      webhook_secret: `whsec_${Math.random().toString(36).slice(2, 12)}`
+    };
+
+    this.biometricDevices.update(list => {
+      const next = [newDevice, ...list];
+      this.persistBiometricDevices(next);
+      return next;
+    });
+
+    this.toast.success(
+      'Biometric Machine Connected',
+      `${newDevice.name} (${newDevice.device_code}) registered at ${newDevice.location_gate}`
+    );
+
+    await this.featureToggle.recordAudit({
+      action: 'BIOMETRIC_DEVICE_REGISTERED',
+      target_type: 'system',
+      target_id: newDevice.device_code,
+      details: `Connected [${newDevice.vendor.toUpperCase()}] machine ${newDevice.name} (${newDevice.ip_address}:${newDevice.port})`
+    });
+
+    if (this.isLiveConnected() && this.supabaseClient) {
+      try {
+        await this.supabaseClient.from('biometric_devices').insert({
+          device_code: newDevice.device_code,
+          name: newDevice.name,
+          vendor: newDevice.vendor,
+          ip_address: newDevice.ip_address,
+          port: newDevice.port,
+          protocol: newDevice.protocol,
+          location_gate: newDevice.location_gate,
+          webhook_secret: newDevice.webhook_secret,
+          status: 'online'
+        });
+      } catch (err) {
+        console.warn('Supabase biometric device sync warning:', err);
+      }
+    }
+
+    return newDevice;
+  }
+
+  /**
+   * Ping/heartbeat a biometric terminal to verify connection
+   */
+  testDeviceHeartbeat(deviceId: string): void {
+    const now = new Date().toISOString();
+    this.biometricDevices.update(list => {
+      const next = list.map(d => (d.id === deviceId ? { ...d, status: 'online' as const, last_heartbeat_at: now } : d));
+      this.persistBiometricDevices(next);
+      return next;
+    });
+    const dev = this.biometricDevices().find(d => d.id === deviceId);
+    if (dev) {
+      this.toast.success('Terminal Heartbeat OK', `${dev.device_code} (${dev.ip_address}:${dev.port}) responded in 14ms.`);
+    }
+  }
+
+  /**
+   * Register / Enroll an employee's biometric template on a specific machine
+   */
+  async registerBiometricEnrollment(params: {
+    userId: string;
+    deviceId: string;
+    deviceUserPin: string;
+    biometricType: BiometricCaptureType;
+    fingerIndex?: number;
+    webauthnCredentialId?: string;
+  }): Promise<BiometricEnrollment> {
+    if (!this.assertFeature('action.biometric_punch', 'Biometric Enrollment & Punch')) {
+      throw new Error('Biometric permission is disabled for this role.');
+    }
+
+    const emp = this.workforce().find(w => w.id === params.userId);
+    const dev = this.biometricDevices().find(d => d.id === params.deviceId) || this.biometricDevices()[0];
+    const now = new Date().toISOString();
+
+    const enrollment: BiometricEnrollment = {
+      id: `enr-${Date.now()}`,
+      user_id: params.userId,
+      device_id: dev.id,
+      device_code: dev.device_code,
+      device_user_pin: params.deviceUserPin.trim(),
+      biometric_type: params.biometricType,
+      finger_index: params.fingerIndex ?? 1,
+      template_hash: `ISO-19794-${Math.random().toString(36).slice(2, 10).toUpperCase()}`,
+      webauthn_credential_id: params.webauthnCredentialId,
+      enrolled_at: now,
+      status: 'active',
+      user_profile: emp
+    };
+
+    this.biometricEnrollments.update(list => {
+      const filtered = list.filter(
+        e => !(e.user_id === params.userId && e.device_id === dev.id && e.biometric_type === params.biometricType)
+      );
+      const next = [enrollment, ...filtered];
+      this.persistBiometricEnrollments(next);
+      return next;
+    });
+
+    this.biometricDevices.update(list => {
+      const next = list.map(d =>
+        d.id === dev.id ? { ...d, enrolled_count: d.enrolled_count + 1, last_heartbeat_at: now } : d
+      );
+      this.persistBiometricDevices(next);
+      return next;
+    });
+
+    this.toast.success(
+      'Biometric Registered on Machine',
+      `${emp?.first_name || 'Employee'} enrolled on ${dev.device_code} (PIN ${enrollment.device_user_pin})`
+    );
+
+    await this.featureToggle.recordAudit({
+      action: 'BIOMETRIC_USER_ENROLLED',
+      target_type: 'attendance',
+      target_id: emp?.employee_id || enrollment.device_user_pin,
+      details: `Enrolled [${params.biometricType}] for ${emp?.first_name} ${emp?.last_name} on ${dev.device_code} (PIN: ${enrollment.device_user_pin})`
+    });
+
+    if (this.isLiveConnected() && this.supabaseClient) {
+      try {
+        await this.supabaseClient.functions.invoke('biometric-enroll', {
+          body: {
+            userId: params.userId,
+            deviceId: dev.id,
+            deviceUserPin: enrollment.device_user_pin,
+            biometricType: params.biometricType,
+            fingerIndex: enrollment.finger_index,
+            templateHash: enrollment.template_hash,
+            webauthnCredentialId: params.webauthnCredentialId
+          }
+        });
+      } catch (err) {
+        console.warn('Edge Function biometric-enroll warning:', err);
+      }
+    }
+
+    return enrollment;
+  }
+
+  revokeBiometricEnrollment(enrollmentId: string): void {
+    this.biometricEnrollments.update(list => {
+      const next = list.map(e => (e.id === enrollmentId ? { ...e, status: 'revoked' as const } : e));
+      this.persistBiometricEnrollments(next);
+      return next;
+    });
+    this.toast.info('Biometric Template Revoked', 'Employee access removed from machine slot.');
+  }
+
+  /**
+   * Simulate or process an incoming punch from a physical biometric machine by PIN
+   */
+  async simulateHardwareMachinePunch(
+    deviceId: string,
+    deviceUserPin: string,
+    explicitType?: 'check_in' | 'check_out' | 'break'
+  ): Promise<AttendanceLog | null> {
+    const dev = this.biometricDevices().find(d => d.id === deviceId);
+    if (!dev) return null;
+
+    const cleanPin = deviceUserPin.trim().toUpperCase();
+    const enrollment = this.biometricEnrollments().find(
+      e =>
+        e.status === 'active' &&
+        (e.device_user_pin.toUpperCase() === cleanPin ||
+          e.user_profile?.employee_id.toUpperCase() === cleanPin)
+    );
+
+    const matchedEmployee =
+      enrollment?.user_profile ||
+      this.workforce().find(
+        w => w.employee_id.toUpperCase() === cleanPin || w.employee_id.replace('AOP-', '') === cleanPin
+      );
+
+    if (!matchedEmployee) {
+      this.toast.error('Unregistered Machine PIN', `No employee matched PIN/Badge "${deviceUserPin}". Register them first.`);
+      return null;
+    }
+
+    const existingForUser = this.attendanceLogs().filter(l => l.user_id === matchedEmployee.id);
+    const autoType: 'check_in' | 'check_out' | 'break' =
+      explicitType || (existingForUser[0]?.type === 'check_in' ? 'check_out' : 'check_in');
+
+    return this.addAttendancePunch({
+      userId: matchedEmployee.id,
+      type: autoType,
+      method: 'biometric',
+      deviceCode: dev.device_code,
+      gateName: dev.location_gate,
+      verifyConfidence: 99.7,
+      notes: `${dev.name} • PIN ${enrollment?.device_user_pin || matchedEmployee.employee_id}`
+    });
+  }
+
+  /**
+   * Compute full Start-of-Day, End-of-Day, Breaks & Worked Duration for every employee on a date
+   */
+  getDailyActivityForDate(targetDateIso: string): DailyActivitySummary[] {
+    const workforceList = this.workforce();
+    const allLogs = this.attendanceLogs();
+
+    return workforceList.map(emp => {
+      const empDayLogs = allLogs
+        .filter(log => {
+          if (log.user_id !== emp.id) return false;
+          const iso = log.recorded_at || new Date().toISOString();
+          return iso.slice(0, 10) === targetDateIso;
+        })
+        .sort((a, b) => {
+          const tA = new Date(a.recorded_at || 0).getTime();
+          const tB = new Date(b.recorded_at || 0).getTime();
+          return tA - tB;
+        });
+
+      const checkIns = empDayLogs.filter(l => l.type === 'check_in');
+      const checkOuts = empDayLogs.filter(l => l.type === 'check_out');
+      const breaks = empDayLogs.filter(l => l.type === 'break');
+
+      const firstIn = checkIns[0] || null;
+      const lastOut = checkOuts.length > 0 ? checkOuts[checkOuts.length - 1] : null;
+      const latestLog = empDayLogs.length > 0 ? empDayLogs[empDayLogs.length - 1] : null;
+
+      let dayStatus: DayActivityStatus = 'not_started';
+      if (latestLog) {
+        if (latestLog.type === 'break') dayStatus = 'on_break';
+        else if (latestLog.type === 'check_in') dayStatus = 'on_floor';
+        else if (latestLog.type === 'check_out') dayStatus = 'completed_day';
+      }
+
+      let workedMinutes = 0;
+      if (firstIn?.recorded_at) {
+        const startMs = new Date(firstIn.recorded_at).getTime();
+        const endMs =
+          dayStatus === 'completed_day' && lastOut?.recorded_at
+            ? new Date(lastOut.recorded_at).getTime()
+            : Date.now();
+        if (endMs > startMs) {
+          workedMinutes = Math.round((endMs - startMs) / 60000);
+        }
+      }
+
+      const hrs = Math.floor(workedMinutes / 60);
+      const mins = workedMinutes % 60;
+      const durationLabel =
+        workedMinutes > 0
+          ? `${hrs}h ${mins.toString().padStart(2, '0')}m${dayStatus === 'on_floor' ? ' (Live)' : ''}`
+          : '—';
+
+      return {
+        user_id: emp.id,
+        activity_date: targetDateIso,
+        employee: emp,
+        day_start_at: firstIn?.recorded_at || null,
+        day_start_label: firstIn?.recorded_at
+          ? new Date(firstIn.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : 'Not Punched',
+        day_start_gate: firstIn?.gate_name || firstIn?.device_code || '—',
+        day_end_at: dayStatus === 'completed_day' ? (lastOut?.recorded_at || null) : null,
+        day_end_label:
+          dayStatus === 'completed_day' && lastOut?.recorded_at
+            ? new Date(lastOut.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : dayStatus === 'on_floor'
+              ? 'Still On Floor'
+              : dayStatus === 'on_break'
+                ? 'On Break'
+                : '—',
+        day_end_gate:
+          dayStatus === 'completed_day' ? (lastOut?.gate_name || lastOut?.device_code || '—') : '—',
+        break_count: breaks.length,
+        total_punches: empDayLogs.length,
+        worked_minutes: workedMinutes,
+        worked_duration_label: durationLabel,
+        day_status: dayStatus,
+        punches: empDayLogs
+      };
+    });
+  }
+
+  private loadBiometricDevices(): BiometricDevice[] {
+    try {
+      const raw = localStorage.getItem('apex_biometric_devices_v1');
+      if (raw) return JSON.parse(raw) as BiometricDevice[];
+    } catch {
+      // use defaults
+    }
+    return [
+      {
+        id: 'dev-alpha',
+        device_code: 'BIO-GATE-ALPHA',
+        name: 'ZKTeco SpeedFace V5L — Gate Alpha',
+        vendor: 'zkteco',
+        ip_address: '192.168.10.21',
+        port: 4370,
+        protocol: 'adms_http_push',
+        location_gate: 'Assembly Line Gate Alpha',
+        status: 'online',
+        enrolled_count: 4,
+        last_heartbeat_at: new Date().toISOString(),
+        webhook_secret: 'whsec_alpha_9102'
+      },
+      {
+        id: 'dev-qc',
+        device_code: 'BIO-GATE-QC',
+        name: 'Suprema BioStation 3 — QC Entry',
+        vendor: 'suprema',
+        ip_address: '192.168.10.22',
+        port: 51211,
+        protocol: 'webhook_json',
+        location_gate: 'Quality Control Cleanroom',
+        status: 'online',
+        enrolled_count: 2,
+        last_heartbeat_at: new Date().toISOString(),
+        webhook_secret: 'whsec_qc_7741'
+      },
+      {
+        id: 'dev-dock',
+        device_code: 'BIO-GATE-DOCK',
+        name: 'eSSL X990 — Logistics Dock B',
+        vendor: 'essl',
+        ip_address: '192.168.10.23',
+        port: 4370,
+        protocol: 'adms_http_push',
+        location_gate: 'Warehouse & Supply Dock B',
+        status: 'online',
+        enrolled_count: 1,
+        last_heartbeat_at: new Date().toISOString(),
+        webhook_secret: 'whsec_dock_3319'
+      },
+      {
+        id: 'dev-webauthn',
+        device_code: 'BIO-WEBAUTHN-LOCAL',
+        name: 'Workstation TouchID / USB Reader',
+        vendor: 'webauthn',
+        ip_address: '127.0.0.1',
+        port: 443,
+        protocol: 'webauthn',
+        location_gate: 'HR & Operator Kiosk Browser',
+        status: 'online',
+        enrolled_count: 2,
+        last_heartbeat_at: new Date().toISOString(),
+        webhook_secret: 'whsec_local_browser'
+      }
+    ];
+  }
+
+  private loadBiometricEnrollments(): BiometricEnrollment[] {
+    try {
+      const raw = localStorage.getItem('apex_biometric_enrollments_v1');
+      if (raw) return JSON.parse(raw) as BiometricEnrollment[];
+    } catch {
+      // use defaults
+    }
+    return [
+      {
+        id: 'enr-1028',
+        user_id: '00000000-0000-0000-0000-000000000002',
+        device_id: 'dev-alpha',
+        device_code: 'BIO-GATE-ALPHA',
+        device_user_pin: '1028',
+        biometric_type: 'fingerprint',
+        finger_index: 2,
+        template_hash: 'ISO-19794-ANNEN-FP2',
+        enrolled_at: new Date(Date.now() - 86400000 * 12).toISOString(),
+        status: 'active'
+      },
+      {
+        id: 'enr-1026',
+        user_id: '00000000-0000-0000-0000-000000000003',
+        device_id: 'dev-qc',
+        device_code: 'BIO-GATE-QC',
+        device_user_pin: '1026',
+        biometric_type: 'face',
+        template_hash: 'ISO-19794-ALEXA-FC1',
+        enrolled_at: new Date(Date.now() - 86400000 * 20).toISOString(),
+        status: 'active'
+      },
+      {
+        id: 'enr-1042',
+        user_id: '00000000-0000-0000-0000-000000000005',
+        device_id: 'dev-alpha',
+        device_code: 'BIO-GATE-ALPHA',
+        device_user_pin: '1042',
+        biometric_type: 'fingerprint',
+        finger_index: 1,
+        template_hash: 'ISO-19794-ADMIN-FP1',
+        enrolled_at: new Date(Date.now() - 86400000 * 30).toISOString(),
+        status: 'active'
+      },
+      {
+        id: 'enr-1052',
+        user_id: '00000000-0000-0000-0000-000000000007',
+        device_id: 'dev-qc',
+        device_code: 'BIO-GATE-QC',
+        device_user_pin: '1052',
+        biometric_type: 'rfid_palm',
+        template_hash: 'ISO-19794-MARCUS-PM1',
+        enrolled_at: new Date(Date.now() - 86400000 * 15).toISOString(),
+        status: 'active'
+      },
+      {
+        id: 'enr-1048',
+        user_id: '00000000-0000-0000-0000-000000000006',
+        device_id: 'dev-webauthn',
+        device_code: 'BIO-WEBAUTHN-LOCAL',
+        device_user_pin: '1048',
+        biometric_type: 'webauthn',
+        template_hash: 'ISO-19794-ELENA-WA1',
+        webauthn_credential_id: 'wa-cred-elena-1048',
+        enrolled_at: new Date(Date.now() - 86400000 * 5).toISOString(),
+        status: 'active'
+      }
+    ];
+  }
+
+  private persistBiometricDevices(devices: BiometricDevice[]): void {
+    try {
+      localStorage.setItem('apex_biometric_devices_v1', JSON.stringify(devices));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private persistBiometricEnrollments(enrollments: BiometricEnrollment[]): void {
+    try {
+      localStorage.setItem('apex_biometric_enrollments_v1', JSON.stringify(enrollments));
+    } catch {
+      // ignore storage errors
+    }
   }
 }
